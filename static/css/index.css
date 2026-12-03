@@ -1420,3 +1420,13 @@ a:hover {
 /* renders read as part of the PLiMB section, not a headline section */
 .renders-sub { padding-top: 0.5rem; }
 .teaser .publication-concept { margin-top: 1.5rem; }
+
+/* offline reference vs online world model */
+.roles-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.75rem; text-align: left; }
+.role-card { border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.25rem; background: #fff; }
+.role-card .title { margin-bottom: 0.5rem; }
+.role-card p { font-size: 0.95rem; line-height: 1.6; }
+.role-kicker { font-size: 0.75rem !important; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin-bottom: 0.35rem; }
+.role-online { border-color: var(--accent, #2a78d6); background: #f5f9fe; }
+.role-online .role-kicker { color: var(--accent, #2a78d6); }
+@media (max-width: 768px) { .roles-strip { grid-template-columns: 1fr; } }

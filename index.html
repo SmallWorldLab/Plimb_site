@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
   <link rel="stylesheet" href="./static/css/bulma.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
-  <link rel="stylesheet" href="./static/css/index.css?v=20261203c">
+  <link rel="stylesheet" href="./static/css/index.css?v=20261203d">
   <link rel="icon" href="./assets/images/favicon.svg" type="image/svg+xml">
 
   <script defer src="./static/js/fontawesome.all.min.js"></script>
@@ -102,11 +102,23 @@
     <div class="container is-max-desktop">
       <div class="hero-body">
         <h2 class="subtitle has-text-centered teaser-caption">
-          A liquid payload keeps moving after a maneuver, and its state is rarely measured. Near the rollover limit, a planner that treats it as rigid picks an unsafe plan; ours picks the best safe one, scoring thousands of plans within one 20&nbsp;Hz control tick.
+          A liquid payload keeps moving after a maneuver, and its state is rarely measured. Near the rollover limit, a planner that treats it as rigid picks an unsafe plan. Ours estimates the liquid&rsquo;s state from the vehicle&rsquo;s own motion instead of simulating it, and picks the best safe one.
         </h2>
         <div class="publication-concept">
           <img src="assets/images/fig_teaser.webp?v=20261203" alt="Paper Figure 1: (a) PLiMB vehicles with FLIP liquid in one GPU batch; (b) the candidate plans of one standard-tank decision with their peak load transfer, unsafe ones framed in red; (c) three world models a planner can use, with their avoidable unsafe choices.">
           <p class="has-text-centered figure-caption">Liquid payloads in a planner&rsquo;s world model. (a) <span class="sf3d">PLiMB</span> couples FLIP liquid two-way to many vehicles in one batch, each on its own road and plan (front: tank opened). (b) One standard-tank decision: candidate plans with their peak load transfer, ordered by progress; red frames mark plans the reference finds unsafe. The rigid-payload planner picks an unsafe plan while ours picks the best safe one. (c) Three world models a planner can use, each with its avoidable unsafe choices in 60 standard-tank decisions at the calibrated operating point.</p>
+        </div>
+        <div class="roles-strip">
+          <div class="role-card role-offline">
+            <p class="role-kicker">Offline &middot; reference</p>
+            <h3 class="title is-5">PLiMB simulates the liquid</h3>
+            <p>Two-way coupled FLIP liquid in every vehicle. It produces the training data and judges every plan. At about 0.8 plans per second (12&nbsp;s per call, p99), it never runs inside the planner.</p>
+          </div>
+          <div class="role-card role-online">
+            <p class="role-kicker">Online &middot; in the planner</p>
+            <h3 class="title is-5">The world model estimates it</h3>
+            <p>No fluid or multibody simulation. A reduced-order liquid model, stepped on the vehicle&rsquo;s own signals, estimates the hidden liquid state; a physics prior and a learned correction predict each plan&rsquo;s response. 4,096 plans per 20&nbsp;Hz tick (11.2&nbsp;ms, p99).</p>
+          </div>
         </div>
       </div>
     </div>
@@ -116,7 +128,7 @@
     <div class="hero-body">
       <div class="container is-max-desktop">
         <div class="columns is-mobile is-multiline is-centered metric-grid">
-          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>4,096</strong><span>Candidate plans scored within one 20&nbsp;Hz tick</span></div>
+          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>4,096</strong><span>Plans predicted per 20&nbsp;Hz tick, without simulating the fluid</span></div>
           <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>0 <small>vs.</small> 22 / 14</strong><span>Avoidable unsafe choices, ours vs. published slosh models (standard tank)</span></div>
           <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>93&times;</strong><span>Our throughput vs. a planner that simulates a reduced-order liquid with the vehicle (65,536 plans)</span></div>
           <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>2&times;</strong><span>Near-limit error without the liquid-state input (wide tank)</span></div>
@@ -218,8 +230,8 @@
     <div class="container is-max-desktop">
       <div class="columns is-centered has-text-centered">
         <div class="column is-four-fifths">
-          <h2 class="title is-4">What the Reference Simulator Sees</h2>
-          <p class="subtitle">PLiMB runs headless. To look inside, we replay a PLiMB run in Isaac Sim&rsquo;s RTX path tracer: logged vehicle poses, and a liquid surface rebuilt every frame from the FLIP particles.</p>
+          <h2 class="title is-4">What the Offline Reference Sees</h2>
+          <p class="subtitle">These are offline reference runs, the kind PLiMB produces to label training data and judge plans; the planner never runs them. PLiMB runs headless, so we replay a run in Isaac Sim&rsquo;s RTX path tracer: logged vehicle poses, and a liquid surface rebuilt every frame from the FLIP particles.</p>
         </div>
       </div>
 
