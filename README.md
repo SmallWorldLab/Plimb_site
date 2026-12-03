@@ -58,3 +58,13 @@ tools/render/encode.sh $DATA/renders/final_hero assets/videos/hero.mp4 assets/im
 tenths of a scene unit and Isaac clamps small focal lengths, so the script keeps millimetre values and renders without depth of
 field; refractive bodies (liquid, tote) carry `primvars:doNotCastShadows`, because the path tracer has no caustics and would
 otherwise paint the bed black beneath them.
+
+## Side-by-side: world model vs. reference (`#compare`)
+
+Teaser decision group (p7 runs 339–349), plans 0 and 9.
+
+1. Reference with the scored start state: `scripts/plan_response/figs/run_plans_capture.py` in `astraexplore-fluid-data` (a copy of `run_plans.py` that also saves particles; not committed there), run as
+   `p7_run.py figs/run_plans_capture ref_clone.npz --load slosh --ids ids.npy --clone src.npy --suite p7` (all 11 cloned from run 339 at T0). Reproduces the scored peak LTRs within 0.003.
+2. World model (arm C, five members, fidelity 0) on the same rows of `p7/t_flip.npz`: series, LTR, prior trajectory (ROM state).
+3. `tools/render/mesh_liquid.py ref_clone.npz mesh_ref --trucks 0,9`, then `tools/render/compare_build.py` (single-truck captures for both sides, the model's liquid as the tank's first sloshing mode).
+4. `scene.py rig ... --res 960x720 --tint 0.3` per side, `tools/render/compare_compose.py` (renders + LTR and liquid-shift curves), `encode.sh`.

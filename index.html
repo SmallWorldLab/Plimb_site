@@ -36,6 +36,7 @@
     <div id="project-navbar" class="navbar-menu">
       <div class="navbar-end">
         <a class="navbar-item" href="#abstract">Abstract</a>
+        <a class="navbar-item" href="#compare">Ours vs. Reference</a>
         <a class="navbar-item" href="#plimb">PLiMB</a>
                 <a class="navbar-item" href="#model">World Model</a>
         <a class="navbar-item" href="#results">Results</a>
@@ -117,7 +118,7 @@
           <div class="role-card role-online">
             <p class="role-kicker">Online &middot; in the planner</p>
             <h3 class="title is-5">The world model estimates it</h3>
-            <p>No fluid or multibody simulation. A reduced-order liquid model, stepped on the vehicle&rsquo;s own signals, estimates the hidden liquid state; a physics prior and a learned correction predict each plan&rsquo;s response. 4,096 plans per 20&nbsp;Hz tick (11.2&nbsp;ms, p99).</p>
+            <p>No fluid or multibody simulation. A reduced-order liquid model, stepped on the vehicle&rsquo;s own signals, estimates the hidden liquid state; a physics prior and a learned correction predict each plan&rsquo;s response. 4,096 plans per 20&nbsp;Hz tick (11.2&nbsp;ms, p99). <a href="#compare">See both side by side&nbsp;&darr;</a></p>
           </div>
         </div>
       </div>
@@ -151,6 +152,45 @@
         </div>
       </div>
 
+    </div>
+  </section>
+
+  <section class="section compare-section" id="compare">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Our Estimate vs. the Reference</h2>
+          <p class="subtitle">One decision, one plan, two world models. Left: PLiMB simulates the liquid with FLIP, the offline reference every planner is judged against. Right: our world model&rsquo;s prediction from the vehicle&rsquo;s own motion history, with no fluid simulation.</p>
+        </div>
+      </div>
+
+      <article class="result-block">
+        <p class="result-kicker">The plan our planner picks</p>
+        <h3 class="title is-4">The Best Safe Plan of the Decision</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_pick.jpg?v=20261203">
+              <source src="assets/videos/compare_pick.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>The plan our model picks in the decision of Figure&nbsp;1, which the reference also finds to be the best safe plan: predicted peak LTR 0.50, reference 0.53. Planners that use the published slosh models, or simulate a reduced-order liquid with the vehicle, pick a faster plan that the reference finds unsafe (peak LTR 0.61).</figcaption>
+        </figure>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">The hardest plan of the same decision</p>
+        <h3 class="title is-4">Where Our Error Is Largest</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_hard.jpg?v=20261203">
+              <source src="assets/videos/compare_hard.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>The most violent of the eleven plans: predicted peak LTR 0.81 against the reference&rsquo;s 0.95. Both are far above &tau;&nbsp;=&nbsp;0.6, so the plan is ruled out either way.</figcaption>
+        </figure>
+      </article>
+
+      <p class="table-note has-text-centered"><strong>How the right side is drawn.</strong> Our model has no liquid surface. It carries one sloshing mode per axis, the liquid&rsquo;s centre-of-mass shift, which we draw as the tank&rsquo;s first sloshing mode with that shift. The truck is placed from the predicted progress, lateral offset and roll; pitch is not predicted. The model&rsquo;s liquid matches the first second and the average lean through the curve, but keeps oscillating after the FLIP liquid has settled into its lean (right chart). The planner scores the vehicle response (left chart), not the liquid&rsquo;s shape. Both sides start from the scored decision&rsquo;s state, liquid included: the reference is re-run from it and reproduces the scored peak LTRs within 0.003. Half speed; both sides share one neutral liquid colour.</p>
     </div>
   </section>
 

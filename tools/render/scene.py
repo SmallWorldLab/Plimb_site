@@ -31,6 +31,7 @@ ap.add_argument("--step", type=int, default=1)
 ap.add_argument("--dome", type=float, default=1000.0)
 ap.add_argument("--exposure", type=float, default=0.0, help="camera exposure offset (stops)")
 ap.add_argument("--debug", default="", help="comma list: sun, repcam")
+ap.add_argument("--tint", type=float, default=None, help="colour every liquid and trail as this peak LTR instead of its own (side-by-side comparisons)")
 ap.add_argument("--realtime", action="store_true", help="RaytracedLighting instead of path tracing (previews)")
 a = ap.parse_args()
 W, H = (int(x) for x in a.res.split("x"))
@@ -61,6 +62,7 @@ DT = float(Z["step_dt"])
 PATH = Z["path"][0].astype(np.float64)
 LTR = np.abs(LOG[:, :, NAMES.index("ltr")])
 PEAK = LTR.max(0)
+TINT = PEAK if a.tint is None else np.full(K, a.tint)
 TAU = 0.6
 order = np.argsort(PEAK)                     # lane 0 = lowest peak LTR
 LANE_W = 4.0
@@ -359,7 +361,7 @@ def liquid_glass(peak):
     return tuple(0.45 * c + 0.55 * np.array([1.0, 1.0, 1.0]) * (0.6 + 0.4 * c))
 
 
-M_LIQ = [material(f"Liquid{k:02d}", "OmniGlass", glass_color=liquid_glass(PEAK[k]), glass_ior=1.333, depth=1.1,
+M_LIQ = [material(f"Liquid{k:02d}", "OmniGlass", glass_color=liquid_glass(TINT[k]), glass_ior=1.333, depth=1.1,
                   frosting_roughness=0.0, thin_walled=False) for k in range(K)]
 
 
@@ -381,7 +383,7 @@ def sticker(k):
 
 
 def liquid_color_rgb(k):
-    return tuple(int(255 * c) for c in liquid_color(PEAK[k]))
+    return tuple(int(255 * c) for c in liquid_color(TINT[k]))
 
 
 # ----------------------------------------------------------------------------------------------- environment
@@ -558,7 +560,7 @@ TRAILS = []
 
 def build_trails():
     for k in range(K):
-        col = liquid_color(PEAK[k])
+        col = liquid_color(TINT[k])
         m = material(f"Trail{k:02d}", "OmniPBR", diffuse_color_constant=col, enable_emission=True, emissive_color=col,
                      emissive_intensity=600.0, reflection_roughness_constant=0.6)
         tm = UsdGeom.Mesh.Define(stage, f"/World/Trail{k:02d}")

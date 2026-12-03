@@ -27,6 +27,7 @@ ap.add_argument("--single", default="", help="key prefix of a single-truck flip_
 ap.add_argument("--tank", default="1.2,1.0,1.0", help="L,W,H for --single files")
 ap.add_argument("--frames", default="", help="first,last frame (inclusive) to mesh")
 ap.add_argument("--jobs", type=int, default=24)
+ap.add_argument("--trucks", default="", help="comma-separated truck indices to mesh (default: all)")
 a = ap.parse_args()
 
 if a.single:
@@ -82,7 +83,8 @@ if __name__ == "__main__":
     F = PART.shape[0]
     f0, f1 = (int(x) for x in a.frames.split(",")) if a.frames else (0, F - 1)
     K = 1 if SINGLE else PART.shape[1]
-    todo = [(fr, k) for fr in range(f0, f1 + 1, a.every) for k in range(K)]
+    ks = [int(x) for x in a.trucks.split(",")] if a.trucks else list(range(K))
+    todo = [(fr, k) for fr in range(f0, f1 + 1, a.every) for k in ks]
     with ProcessPoolExecutor(a.jobs) as ex:
         for i, _ in enumerate(ex.map(job, todo, chunksize=4)):
             if i % 200 == 0:
