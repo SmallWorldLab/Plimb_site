@@ -68,3 +68,12 @@ Teaser decision group (p7 runs 339–349), plans 0 and 9.
 2. World model (arm C, five members, fidelity 0) on the same rows of `p7/t_flip.npz`: series, LTR, prior trajectory (ROM state).
 3. `tools/render/mesh_liquid.py ref_clone.npz mesh_ref --trucks 0,9`, then `tools/render/compare_build.py` (single-truck captures for both sides, the model's liquid as the tank's first sloshing mode).
 4. `scene.py rig ... --res 960x720 --tint 0.3` per side, `tools/render/compare_compose.py` (renders + LTR and liquid-shift curves), `encode.sh`.
+
+### Four-way: ours vs. baselines (`#compare`, third video)
+
+Decision chosen by a stated rule (see the caption): standard tank, tau 0.6, calibrated P11/P13 decision rule; among decisions where the
+rigid-payload (R) and Qi-pendulum (Q) planners pick the same avoidably unsafe plan and ours picks the reference's best safe plan, the
+largest calibrated margin by which ours flags that plan -> p7/28, plan 5 (run 191). The rule reproduces Table 1 (R 9, Q 22, ours 0).
+Reference re-run as above (`CAPTURE_FOLLOW=5`), ours and Q from `p7/t_flip.npz` (Q = the fast prior with `QiPendulum`, as P11),
+R from `ref/response2/p10/rigid/p7_R.npz`. `tools/render/compare_build4.py`, `scene.py rig --res 960x720 --tint 0.3` per side,
+`tools/render/compare_compose4.py --scored ref=0.634,ours=0.694,rigid=0.573,qi=0.540`.
