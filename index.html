@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="A scalable physics-anchored world model for planning with a liquid payload near the rollover limit: a modal-slosh and roll prior, the hidden liquid state estimated from the vehicle&rsquo;s own motion history, and a learned correction. It scores thousands of candidate plans within one 20 Hz control tick on one GPU, trained on and judged against PLiMB, a GPU-parallel FLIP&ndash;multibody simulator.">
+  <meta name="keywords" content="PLiMB, liquid payload, slosh, FLIP, multibody, rollover, load transfer ratio, world model, motion planning, GPU simulation, Isaac Lab, Newton, Warp">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Knowing What You Carry: Scalable Physics-Anchored World Models for Robotic Planning with Liquid Payloads">
+  <meta property="og:description" content="Near the rollover limit, planners that treat a liquid payload as rigid pick unsafe plans. A physics-anchored world model, trained on the PLiMB simulator, scores 4,096 plans per 20 Hz tick and never does in the standard tank.">
+  <meta property="og:image" content="assets/images/fig_teaser.webp">
+  <title>Knowing What You Carry</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css?v=20261203c">
+  <link rel="icon" href="./assets/images/favicon.svg" type="image/svg+xml">
+
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script defer src="./static/js/index.js"></script>
+</head>
+<body>
+
+<nav class="navbar is-light" role="navigation" aria-label="Main navigation">
+  <div class="container is-max-desktop">
+    <div class="navbar-brand">
+      <a class="navbar-item lab-brand" href="https://github.com/SmallWorldLab" target="_blank" rel="noopener" aria-label="Visit Small World Lab on GitHub"><img src="./assets/images/swl-primary.svg" alt="Small World Lab"></a>
+      <a class="navbar-item project-mark" href="#top" aria-label="Knowing What You Carry home"><span class="mark-symbol"><img src="./assets/images/mark.svg" alt=""></span><strong>Knowing What You Carry</strong></a>
+      <button class="navbar-burger" aria-label="Menu" aria-expanded="false" data-target="project-navbar">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </button>
+    </div>
+    <div id="project-navbar" class="navbar-menu">
+      <div class="navbar-end">
+        <a class="navbar-item" href="#abstract">Abstract</a>
+        <a class="navbar-item" href="#plimb">PLiMB</a>
+                <a class="navbar-item" href="#model">World Model</a>
+        <a class="navbar-item" href="#results">Results</a>
+        <a class="navbar-item" href="#scope">Scope</a>
+        <a class="navbar-item" href="#BibTeX">BibTeX</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <section class="hero publication-header">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <p class="publication-kicker">World models for planning with a liquid payload near the rollover limit</p>
+            <h1 class="title is-1 publication-title"><span class="sf3d title-project">Knowing What You Carry:</span> <span class="title-description">Scalable Physics-Anchored World Models for Robotic Planning with Liquid Payloads</span></h1>
+
+            <div class="is-size-5 publication-authors named-authors">
+              <span class="author-block">Yicheng Zhu<sup>1</sup></span><span class="author-separator">,</span>
+              <span class="author-block">Linfeng Tian<sup>2</sup></span><span class="author-separator">,</span>
+              <span class="author-block">Yang Chen<sup>1</sup></span><span class="author-separator">,</span>
+              <span class="author-block">Tao Li<sup>2</sup></span><span class="author-separator">,</span>
+              <span class="author-block">Zilin Bian<sup>*1</sup></span>
+            </div>
+            <div class="publication-affiliations" aria-label="Author affiliations">
+              <span><sup>1</sup> Rochester Institute of Technology</span>
+              <span><sup>2</sup> City University of Hong Kong</span>
+            </div>
+            <div class="publication-corresponding"><sup>*</sup> Corresponding author: Zilin Bian (<a href="mailto:zxbite@rit.edu">zxbite@rit.edu</a>)</div>
+
+            <div class="column has-text-centered">
+              <div class="publication-links">
+                <span class="link-block">
+                  <span class="external-link button is-normal is-rounded is-dark" aria-disabled="true" title="The paper is not public yet" style="cursor: default; opacity: 0.7;">
+                    <span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper (coming soon)</span>
+                  </span>
+                </span>
+                <span class="link-block">
+                  <a href="#results" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-chart-line"></i></span><span>Results</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <a href="#model" class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon"><i class="fas fa-project-diagram"></i></span><span>World Model</span>
+                  </a>
+                </span>
+                <span class="link-block">
+                  <span class="external-link button is-normal is-rounded is-dark" aria-disabled="true" title="The code is not released yet" style="cursor: default; opacity: 0.7;">
+                    <span class="icon"><i class="fab fa-github"></i></span><span>Code (not yet released)</span>
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero teaser">
+    <div class="container is-max-desktop">
+      <div class="hero-body">
+        <h2 class="subtitle has-text-centered teaser-caption">
+          A liquid payload keeps moving after a maneuver, and its state is rarely measured. Near the rollover limit, a planner that treats it as rigid picks an unsafe plan; ours picks the best safe one, scoring thousands of plans within one 20&nbsp;Hz control tick.
+        </h2>
+        <div class="publication-concept">
+          <img src="assets/images/fig_teaser.webp?v=20261203" alt="Paper Figure 1: (a) PLiMB vehicles with FLIP liquid in one GPU batch; (b) the candidate plans of one standard-tank decision with their peak load transfer, unsafe ones framed in red; (c) three world models a planner can use, with their avoidable unsafe choices.">
+          <p class="has-text-centered figure-caption">Liquid payloads in a planner&rsquo;s world model. (a) <span class="sf3d">PLiMB</span> couples FLIP liquid two-way to many vehicles in one batch, each on its own road and plan (front: tank opened). (b) One standard-tank decision: candidate plans with their peak load transfer, ordered by progress; red frames mark plans the reference finds unsafe. The rigid-payload planner picks an unsafe plan while ours picks the best safe one. (c) Three world models a planner can use, each with its avoidable unsafe choices in 60 standard-tank decisions at the calibrated operating point.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero is-light is-small metrics-hero" aria-label="Key numbers">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-mobile is-multiline is-centered metric-grid">
+          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>4,096</strong><span>Candidate plans scored within one 20&nbsp;Hz tick</span></div>
+          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>0 <small>vs.</small> 22 / 14</strong><span>Avoidable unsafe choices, ours vs. published slosh models (standard tank)</span></div>
+          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>93&times;</strong><span>Our throughput vs. a planner that simulates a reduced-order liquid with the vehicle (65,536 plans)</span></div>
+          <div class="column is-half-mobile is-one-quarter-tablet metric"><strong>2&times;</strong><span>Near-limit error without the liquid-state input (wide tank)</span></div>
+        </div>
+        <p class="has-text-centered metric-note">60 decision groups per tank at the calibrated operating point; one GPU. All outcomes are judged against PLiMB&rsquo;s FLIP reference.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="abstract">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Abstract</h2>
+          <div class="content has-text-justified abstract-copy">
+            <p>Payload-carrying robots, such as delivery robots and autonomous trucks, must choose motions that keep them and their payload safe. To do so, their planners predict the outcome of each candidate motion. Modern planners compare thousands of candidates per step, so they run these predictions in parallel on a GPU, using world models such as batched simulators or learned predictors. These world models mostly assume a rigid payload, but a liquid payload keeps moving after a maneuver, and its state is rarely measured. Near a safety limit, small prediction errors can make an unsafe plan look safe. Existing liquid models trade fidelity for scalability: coupled fluid simulations are accurate but too costly for every candidate, while low-order slosh models are cheap but accurate only away from resonance.</p>
+            <p>We address this trade-off for a ground vehicle with a partly filled tank near its rollover limit. First, we build <span class="sf3d">PLiMB</span> (Parallel Liquid&ndash;MultiBody), a GPU-parallel slosh simulator that, to our knowledge, couples FLIP liquid two-way with many multibody vehicles for the first time. It simulates every candidate plan at high fidelity, providing training data and a reference for evaluation. Second, trained on this simulator, we propose a scalable physics-anchored world model that combines a modal-slosh and roll prior, an estimate of the hidden liquid state from the vehicle&rsquo;s own motion history (no sensor in the tank), and a learned correction. Without simulating the fluid, it scores thousands of candidate plans in one batched pass within a 20&nbsp;Hz control tick on one GPU.</p>
+            <p>We judge each world model by the plans it leads a planner to choose. Near the rollover limit, planners that treat the liquid as a rigid payload or use published low-order slosh models repeatedly pick unsafe plans even when a safe alternative exists. Ours never does in our standard tank and makes about half as many in a wide tank whose sloshing mode lies in the maneuver band. There, the liquid state left by earlier driving can change the best plan, and reading it from the vehicle&rsquo;s history halves our model&rsquo;s near-limit prediction error.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="section" id="plimb">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">PLiMB: GPU-Parallel Coupled Slosh Simulation</h2>
+          <div class="content has-text-justified">
+            <p><span class="sf3d">PLiMB</span>, our reference simulator, couples a GPU FLIP liquid two-way to a multibody vehicle simulated in Newton. Every vehicle carries its own tank and liquid grid, and many independent vehicles advance together in one batch on one GPU (256 in our timing benchmark), each on its own road and plan, so we can label thousands of candidate plans and replay one start state under many plans. It provides the world model&rsquo;s training data and the reference every planner is judged against.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="columns is-centered is-multiline method-columns is-four">
+        <div class="column is-half">
+          <div class="content method-card">
+            <div class="method-index">01</div>
+            <h3 class="title is-4">FLIP liquid in every tank</h3>
+            <p>A 2.5&nbsp;cm grid per tank, a FLIP/PIC blend of 0.98, a conjugate-gradient pressure projection (50 iterations) with a 10-iteration volume correction, and a ghost-fluid free surface. One liquid step per vehicle step.</p>
+            <p class="method-flow">tank motion &rarr; FLIP step &rarr; wall loads</p>
+          </div>
+        </div>
+        <div class="column is-half">
+          <div class="content method-card">
+            <div class="method-index">02</div>
+            <h3 class="title is-4">Two-way coupling</h3>
+            <p>The chassis already carries the frozen load of the settled liquid; the vehicle receives the liquid&rsquo;s total load minus that frozen load, the slosh wrench. It is exchanged with the vehicle every 240&nbsp;Hz step, with a one-step kinematic lag.</p>
+            <p class="method-flow">chassis pose &harr; slosh wrench, every step</p>
+          </div>
+        </div>
+        <div class="column is-half">
+          <div class="content method-card">
+            <div class="method-index">03</div>
+            <h3 class="title is-4">Multibody vehicles</h3>
+            <p>A pickup of about 1.9&nbsp;t with a 1.65&nbsp;m track, simulated in Newton, with the tank in its bed. Each plan, a path and a speed profile over the next 5&nbsp;s, is executed by a fixed tracking controller.</p>
+            <p class="method-flow">plan &rarr; controller &rarr; vehicle + liquid &rarr; peak LTR</p>
+          </div>
+        </div>
+        <div class="column is-half">
+          <div class="content method-card">
+            <div class="method-index">04</div>
+            <h3 class="title is-4">Same vehicles, cheaper payloads</h3>
+            <p>The same vehicles can carry the liquid as a reduced-order model (ROM) or as a rigid payload in place of FLIP. This gives cheaper labels and the simulation-based baselines the world model is compared against.</p>
+            <p class="method-flow">FLIP &rarr; ROM &rarr; rigid, one vehicle</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="spec-strip">
+        <div class="spec-item"><strong>Standard tank</strong><span>1.2&nbsp;&times;&nbsp;1.0&nbsp;&times;&nbsp;1.0&nbsp;m, 40% fill: 480&nbsp;kg of water, 20% of the laden mass. First lateral mode 0.81&nbsp;Hz, above the 0.2&ndash;0.6&nbsp;Hz maneuver band.</span></div>
+        <div class="spec-item"><strong>Wide tank</strong><span>1.75&nbsp;&times;&nbsp;1.5&nbsp;&times;&nbsp;1.0&nbsp;m, same fill: 1,050&nbsp;kg (34%). Lateral mode 0.60&nbsp;Hz, inside the band, where a hidden liquid state should matter most.</span></div>
+        <div class="spec-item"><strong>Validation</strong><span>Against 2D volume-of-fluid CFD: slosh force and roll moment NRMSE about 0.05, static LTR shift at most 0.035 against a median decision margin of 0.35.</span></div>
+        <div class="spec-item"><strong>Known gaps</strong><span>Against SPHERIC experiments, FLIP (like the CFD solver) over-predicts wall-pressure impulse, and the roll of a freely rolling tank by 37%.</span></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>PLiMB against the closest simulators and coupled vehicle models, by what each cited work shows (paper supplement). &ldquo;&mdash;&rdquo;: not shown there. <sup>*</sup>Concurrent work.</caption>
+          <thead>
+            <tr><th>Work</th><th>Liquid model</th><th>Liquid&ndash;body coupling</th><th>Vehicle dynamics</th><th>Many worlds per GPU</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Chrono</td><td>SPH, potential flow</td><td>two-way</td><td>yes</td><td>&mdash;</td></tr>
+            <tr><td>Rewarped</td><td>MPM</td><td>one-way</td><td>&mdash;</td><td>yes</td></tr>
+            <tr><td>Alloy<sup>*</sup></td><td>SPH</td><td>two-way</td><td>&mdash;</td><td>yes</td></tr>
+            <tr><td>Kolaei et al.</td><td>linear multimodal</td><td>two-way</td><td>yes</td><td>&mdash;</td></tr>
+            <tr><td>Qi et al.</td><td>equivalent pendulum</td><td>two-way</td><td>yes</td><td>&mdash;</td></tr>
+            <tr class="reference-row"><td><strong>PLiMB (ours)</strong></td><td>FLIP</td><td>two-way</td><td>yes</td><td class="best">yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section vehicles-section renders-sub" id="renders">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-4">What the Reference Simulator Sees</h2>
+          <p class="subtitle">PLiMB runs headless. To look inside, we replay a PLiMB run in Isaac Sim&rsquo;s RTX path tracer: logged vehicle poses, and a liquid surface rebuilt every frame from the FLIP particles.</p>
+        </div>
+      </div>
+
+      <article class="result-block">
+        <p class="result-kicker">Render 1 &middot; one start state, eleven plans</p>
+        <h3 class="title is-4">One Decision Group in PLiMB</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/cover.jpg?v=20261203">
+              <source src="assets/videos/hero.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>Eleven candidate speed plans of one standard-tank decision group, simulated in PLiMB from the same decision-point vehicle state with the liquid settled, at half speed. Liquid and trail are tinted by each plan&rsquo;s peak load-transfer ratio in this run: teal below &tau;&nbsp;=&nbsp;0.6, orange to red above it (6 of 11). The worlds share one road in the simulator and are spread across lanes only for display.</figcaption>
+        </figure>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Render 2 &middot; arm camera</p>
+        <h3 class="title is-4">The Liquid Climbs the Outer Wall</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/rig.jpg?v=20261203">
+              <source src="assets/videos/rig.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>A camera arm that follows the vehicle&rsquo;s position and heading but not its roll, so the body visibly leans while the road sweeps past. This is the plan with the highest peak LTR of the group (0.89): through the curve, the 480&nbsp;kg of water piles against the outer wall of the tote and adds its own roll moment to the vehicle&rsquo;s. Half speed; the neighboring vehicle is another world of the same batch.</figcaption>
+        </figure>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Render 3 &middot; frozen moment</p>
+        <h3 class="title is-4">At the Peak Load Transfer</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/bullet.jpg?v=20261203">
+              <source src="assets/videos/bullet.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>The same world frozen at 4.72&nbsp;s, the step of its peak LTR, while the camera circles it. The free surface is the FLIP liquid at that step, rebuilt from 245,760 particles; the other ten worlds are hidden.</figcaption>
+        </figure>
+      </article>
+
+      <p class="table-note has-text-centered">Renders are illustrative, not evaluation runs. Eleven worlds of one standard-tank decision group are restored from the same decision-point vehicle state (the liquid starts settled, as FLIP particles are not stored in decision snapshots) and each drives its own speed plan for 5&nbsp;s in PLiMB. Poses are logged at 60&nbsp;Hz and particles every step; each liquid surface is a Gaussian splat of the particles meshed by marching cubes. The render vehicle and tote are display geometry around the simulated chassis and tank. Scripts are in <code>tools/render/</code>.</p>
+    </div>
+  </section>
+
+  <section class="hero is-light is-small visual-results" id="model">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered has-text-centered">
+          <div class="column is-four-fifths">
+            <h2 class="title is-3">A Physics-Anchored World Model</h2>
+            <p class="subtitle">Maps the observed history and a batch of candidate plans to each plan&rsquo;s response, with no fluid or multibody simulation at inference.</p>
+          </div>
+        </div>
+
+        <figure class="result-figure is-wide">
+          <img src="assets/images/fig_model.webp?v=20261203" alt="Diagram of the physics-anchored response model: the liquid ROM estimates the hidden liquid state from on-board signals, a physics prior rolls vehicle and liquid forward for all candidate plans, and a learned correction refines the response.">
+          <figcaption>Once per tick, the liquid ROM is stepped on the vehicle&rsquo;s on-board signals to estimate the hidden liquid state, and a recurrent latent summarizes the same history. For all candidate plans in one GPU batch, the physics prior rolls vehicle and liquid forward together, coupled both ways. A learned correction, one head per label source, refines the prior&rsquo;s response series, and a peak head predicts the peak LTR and tracking error.</figcaption>
+        </figure>
+
+        <div class="columns scope-columns">
+          <div class="column content">
+            <h3 class="title is-4">The liquid ROM</h3>
+            <p>One sloshing mode per horizontal axis: an equivalent mass <em>f</em>&thinsp;<em>m</em><sub>L</sub> sliding at height <em>h</em> above the tank floor, with a softening spring and an energy-dependent damper; the rest of the liquid moves rigidly with the tank. In the standard tank its 17 constants are identified once from FLIP and frozen.</p>
+            <div class="equation-card">
+              q&#776; = &minus;&omega;<sup>2</sup>g<sup>*</sup>(q&#771; + k&thinsp;q&#771;<sup>3</sup>) &minus; 2&zeta;&omega;(1 + (E/E<sub>c</sub>)<sup>n</sup>)&thinsp;q&#775; + c<sub>frame</sub>
+              <small>q&#771; is the wave measured from the instantaneous equilibrium under the tank-frame specific force; E = q&#771;<sup>2</sup> + (q&#775;/&omega;)<sup>2</sup>. The mode loads the tank with F<sub>y</sub> = &minus;f&thinsp;m<sub>L</sub>&thinsp;q&#776; and the roll moment M<sub>x</sub> = f&thinsp;m<sub>L</sub>&thinsp;q&thinsp;b<sub>z</sub> &minus; h&thinsp;F<sub>y</sub>.</small>
+            </div>
+          </div>
+          <div class="column content">
+            <figure class="result-figure">
+              <img src="assets/images/fig_rom.webp?v=20261203" alt="Rear and top views of the liquid ROM: a sloshing mass at height h on a softening spring and energy-dependent damper.">
+              <figcaption>The ROM, rear view (a) and top view (b).</figcaption>
+            </figure>
+            <ul>
+              <li><strong>State estimate.</strong> Stepped causally on the tank&rsquo;s logged acceleration and rates, the ROM estimates the liquid state at the decision point, without access to the true fluid.</li>
+              <li><strong>Physics prior.</strong> A coupled vehicle&ndash;liquid rollout at 20&nbsp;Hz: tracking law, bicycle model with understeer, second-order roll driven by lateral acceleration and the slosh moment; 21 fitted constants; compiled into one GPU kernel for deployment.</li>
+              <li><strong>Learned correction.</strong> Dilated temporal blocks over each plan, conditioned on the start state, the liquid estimate and the prior&rsquo;s trajectory; about 1.3&nbsp;&times;&nbsp;10<sup>5</sup> weights.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="table-note has-text-centered">Training: 10,320 runs with the ROM in the loop and 480 FLIP runs, each giving 11 decision times, plus a near-limit set of 1,800 ROM and 344 FLIP runs. In the wide tank no nonlinear ROM could be identified, so the estimate and prior use the linear-theory ROM there, with the prior refitted and the correction retrained on wide-tank data (C<sub>c</sub>).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section results-section" id="results">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Results</h2>
+          <p class="subtitle">Each world model is judged by the plans it leads a planner to choose. A choice is <em>avoidably unsafe</em> when the chosen plan exceeds the peak-LTR threshold &tau; under PLiMB&rsquo;s FLIP reference while a safe plan existed in its group.</p>
+        </div>
+      </div>
+
+      <article class="result-block">
+        <p class="result-kicker">Setup</p>
+        <h3 class="title is-4">Decision Groups near the Rollover Limit</h3>
+        <figure class="result-figure is-column">
+          <img src="assets/images/fig_setup.webp?v=20261203" alt="One decision group: reference peak LTR against progress for each candidate, with the predictions of our model and of Q.">
+          <figcaption>One standard-tank decision group at the calibrated operating point: each candidate&rsquo;s reference peak LTR against its progress, with the predictions of our model and of Q. Q picks the plan with the most progress among those it predicts safe, which is an avoidable unsafe choice. Ours picks the best safe plan.</figcaption>
+        </figure>
+        <div class="content">
+          <p>None of the roads or plans of the 120 evaluation groups appear in training or model selection. In the standard tank, 60 groups hold 643 candidate plans on new roads of six kinds. In the wide tank, 60 groups on 12 new roads isolate the liquid state: each road is driven once with the liquid settled and once after each of four preceding maneuvers that leave it moving, with the vehicle state at the decision point copied exactly, so for the reference the groups of a road differ only in their liquid state.</p>
+          <p>Baselines differ only in the predictor. <strong>E</strong> restarts the multibody vehicle with the ROM liquid and simulates every candidate; <strong>R</strong> does the same with the liquid frozen as a rigid payload. <strong>Q</strong> is a nonlinear pendulum after Qi et al., identified from FLIP step responses; <strong>K</strong> is a Kolaei-type linear potential-flow model with three modes per axis; <strong>B</strong> is our physics prior alone.</p>
+        </div>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Headline table</p>
+        <h3 class="title is-4">Fewer Avoidable Unsafe Choices than Rigid and Published Slosh Models</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Decisions at the calibrated operating point, &tau; = 0.6, 60 groups per tank. <em>Unsafe</em>: avoidable unsafe choices. <em>Best</em>: groups in which the planner picks the reference&rsquo;s best safe plan. <em>MAE</em>: error of the uncalibrated peak-LTR prediction over all evaluation plans. In the wide tank, E<sub>w</sub> and C<sub>c</sub> use a linear-theory ROM that was not identified on that tank, and E<sub>w</sub> is a reported control, not a tested arm.</caption>
+            <thead>
+              <tr>
+                <th rowspan="2">Planner</th>
+                <th class="group-head" colspan="3"><span>Standard tank</span></th>
+                <th class="group-head" colspan="3"><span>Wide tank</span></th>
+              </tr>
+              <tr><th>Unsafe &darr;</th><th>Best &uarr;</th><th>MAE &darr;</th><th>Unsafe &darr;</th><th>Best &uarr;</th><th>MAE &darr;</th></tr>
+            </thead>
+            <tbody>
+              <tr class="reference-row"><td><strong>C / C<sub>c</sub> (ours)</strong></td><td class="best">0</td><td>52</td><td>.024</td><td class="best">11</td><td>14</td><td>.037</td></tr>
+              <tr><td>E / E<sub>w</sub> (ROM in the loop)</td><td>3</td><td>55</td><td>.012</td><td>21</td><td>26</td><td>.088</td></tr>
+              <tr><td>R (rigid payload)</td><td>9</td><td>49</td><td>.051</td><td>27</td><td>21</td><td>.284</td></tr>
+              <tr class="section-row"><td colspan="7">Published low-order slosh models and our prior alone</td></tr>
+              <tr><td>Q, after Qi et al.</td><td>22</td><td>35</td><td>.052</td><td>21</td><td>4</td><td>.106</td></tr>
+              <tr><td>K, Kolaei-type</td><td>14</td><td>43</td><td>.050</td><td>24</td><td>11</td><td>.108</td></tr>
+              <tr><td>B / B<sub>c</sub> (prior alone)</td><td>17</td><td>38</td><td>.049</td><td>17</td><td>11</td><td>.097</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="takeaway">All four pre-registered tests against the published slosh models favor our model: 0 avoidable unsafe choices against 22 for Q and 14 for K in the standard tank (Holm p&nbsp;=&nbsp;9.5&nbsp;&times;&nbsp;10<sup>&minus;7</sup> and 1.8&nbsp;&times;&nbsp;10<sup>&minus;4</sup>), and 11 against 21 and 24 in the wide tank (p&nbsp;=&nbsp;0.015 and 0.007). Against E, which simulates the ROM liquid with the multibody vehicle for every candidate, our model is non-inferior, at a fraction of the cost.</p>
+        <figure class="result-figure is-column">
+          <img src="assets/images/fig_scatter.webp?v=20261203" alt="Predicted against reference peak LTR for every evaluation plan in the standard and wide tanks, for each planner, before calibration.">
+          <figcaption>Predicted against reference peak LTR for every evaluation plan, before calibration (643 plans in the standard tank, 960 in the wide tank). In the standard tank the published models and rigid payload under-predict by 0.04 to 0.05 on average but rank plans well. In the wide tank the published models scatter widely, and rigid payload under-predicts every plan, by 0.28 on average.</figcaption>
+        </figure>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Liquid motion</p>
+        <h3 class="title is-4">A Rigid Payload Makes Unsafe Plans Look Safe</h3>
+        <div class="content">
+          <p>In the standard tank at the raw threshold, the rigid-payload planner R makes 23 avoidable unsafe choices in 60 groups and E makes 3, with all 20 discordant groups against R (p&nbsp;=&nbsp;9.5&nbsp;&times;&nbsp;10<sup>&minus;7</sup>); the direction holds for every &tau; between 0.5 and 0.7. R ranks plans well (AUROC 0.99 or higher) but under-predicts near-limit peak LTR by a nearly uniform 0.055, so a fixed threshold calls too many plans safe. Calibration removes most but not all of this gap: at the calibrated point R still makes 9 against E&rsquo;s 3.</p>
+        </div>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Liquid state</p>
+        <h3 class="title is-4">Reading the Hidden Liquid State from the Vehicle&rsquo;s History</h3>
+        <figure class="result-figure is-column">
+          <img src="assets/images/fig_example.webp?v=20261203" alt="One wide-tank contrast: the same road and vehicle state with the liquid settled or carrying a past maneuver; the FLIP liquid's lateral shift and the candidates' peak LTR with the planners' choices.">
+          <figcaption>One wide-tank contrast: the same road and identical vehicle state, with the liquid settled (left) or carrying a past maneuver (right). Without the liquid state, N<sub>c</sub> predicts the same loads in both cases and keeps its choice, which becomes unsafe, while C<sub>c</sub> raises its predictions and switches to the best safe plan.</figcaption>
+        </figure>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>The liquid state in the wide tank (60 groups, 48 contrasts). Near-limit MAE is of uncalibrated predictions, with 95% bootstrap intervals. Decisions are calibrated, at &tau; = 0.6. <em>Follows past</em>: contrasts in which the chosen plan differs between the settled and the past group, although the vehicle states are identical.</caption>
+            <thead>
+              <tr><th>Planner</th><th>Near-limit MAE</th><th>Follows past</th><th>Unsafe</th><th>Best</th></tr>
+            </thead>
+            <tbody>
+              <tr class="reference-row"><td><strong>C<sub>c</sub> (ours)</strong></td><td class="best">0.036<span class="range">[.032, .041]</span></td><td>28</td><td>11</td><td>14</td></tr>
+              <tr><td>N<sub>c</sub> (no modal state)</td><td>0.079<span class="range">[.070, .089]</span></td><td>6</td><td>15</td><td>6</td></tr>
+              <tr><td>L (no physics prior)</td><td>0.037<span class="range">[.032, .043]</span></td><td>24</td><td>15</td><td>36</td></tr>
+              <tr><td>Reference</td><td>&mdash;</td><td>34</td><td>0</td><td>&mdash;</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="takeaway">In the wide tank, with the vehicle state held identical, the carried-over liquid state alone changed the reference&rsquo;s best plan in 13 of 16 contrasts (a test rated noise-limited by its own rule, so we treat the effect as directional). Removing the liquid-state input doubles near-limit error, from 0.036 to 0.079 with non-overlapping intervals. Its decision gain pointed the same way but was not significant (7 vs. 3 groups, p&nbsp;=&nbsp;0.17, power 0.23).</p>
+      </article>
+
+      <article class="result-block">
+        <p class="result-kicker">Scale</p>
+        <h3 class="title is-4">4,096 Plans within One 20&nbsp;Hz Tick</h3>
+        <figure class="result-figure is-column">
+          <img src="assets/images/fig_scale.webp?v=20261203" alt="Median time per call and peak GPU memory against candidate plans per call, for every planner and the FLIP reference, with the 20 Hz tick.">
+          <figcaption>Pre-registered scaling benchmark on one GPU. Left: median time per call; below the dashed line a call fits one 20&nbsp;Hz tick. Right: peak GPU memory. FLIP stops at 256 plans (median call over 300&nbsp;s).</figcaption>
+        </figure>
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Per planner, one RTX 6000 Ada. Plans per tick: largest tested batch with 99th-percentile time per call at most 50&nbsp;ms. Throughput at 65,536 plans (FLIP: at 256, its largest). Latency over consecutive decisions at the size of a decision group.</caption>
+            <thead>
+              <tr><th>Planner</th><th>Plans / tick</th><th>Plans / s</th><th>p99 latency</th><th>Over 50&nbsp;ms</th></tr>
+            </thead>
+            <tbody>
+              <tr class="reference-row"><td><strong>Ours (deployed)</strong></td><td class="best">4,096</td><td>78,641</td><td>11.2&nbsp;ms</td><td>0 / 1000</td></tr>
+              <tr><td>Ours (as scored)</td><td>0</td><td>54,007</td><td>416.5&nbsp;ms</td><td>1000 / 1000</td></tr>
+              <tr><td>B, prior alone</td><td>0</td><td>762,861</td><td>81.1&nbsp;ms</td><td>1000 / 1000</td></tr>
+              <tr><td>K, Kolaei-type</td><td>0</td><td>295,955</td><td>216.5&nbsp;ms</td><td>1000 / 1000</td></tr>
+              <tr><td>Q, after Qi et al.</td><td>0</td><td>39,808</td><td>1,660&nbsp;ms</td><td>100 / 100</td></tr>
+              <tr><td>R, rigid payload</td><td>0</td><td>846</td><td>937&nbsp;ms</td><td>100 / 100</td></tr>
+              <tr><td>E, ROM in the loop</td><td>0</td><td>842</td><td>1,193&nbsp;ms</td><td>100 / 100</td></tr>
+              <tr><td>PLiMB FLIP reference</td><td>0</td><td>0.79</td><td>12,157&nbsp;ms</td><td>20 / 20</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="takeaway">At 65,536 plans our model&rsquo;s throughput is 93&times; E&rsquo;s, and at 256 plans, the largest batch FLIP reached, 30,000&times; FLIP&rsquo;s. The deployed implementation compiles the prior into one GPU kernel; its peak-LTR predictions differ from the scored ones by at most 5.2&nbsp;&times;&nbsp;10<sup>&minus;3</sup>, with identical decisions on all 321 plans, which exceeds the protocol&rsquo;s 10<sup>&minus;3</sup> tolerance, so that agreement check is reported as not passed.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="scope">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered has-text-centered">
+        <div class="column is-four-fifths">
+          <h2 class="title is-3">Planned Release and Scope</h2>
+          <p class="subtitle">The code is not released yet. The limits of this study follow.</p>
+        </div>
+      </div>
+
+      <div class="resource-grid">
+        <div class="resource-card">
+          <span class="resource-status">Planned</span>
+          <h3 class="title is-4">PLiMB</h3>
+          <p>The GPU-parallel coupled slosh simulator.</p>
+          <ul>
+            <li>3D FLIP liquid in Warp</li>
+            <li>Two-way coupling to Newton multibody vehicles</li>
+            <li>Batched worlds with save and restore</li>
+          </ul>
+        </div>
+        <div class="resource-card">
+          <span class="resource-status">Planned</span>
+          <h3 class="title is-4">World model</h3>
+          <p>The physics-anchored response model and baselines.</p>
+          <ul>
+            <li>Liquid ROM, physics prior and compiled kernel</li>
+            <li>Learned correction checkpoints</li>
+            <li>Q and K baselines as implemented</li>
+          </ul>
+        </div>
+        <div class="resource-card">
+          <span class="resource-status">Planned</span>
+          <h3 class="title is-4">Evaluation</h3>
+          <p>The decision groups and their protocols.</p>
+          <ul>
+            <li>Standard- and wide-tank evaluation sets</li>
+            <li>Pre-registration records and scoring code</li>
+            <li>Scaling benchmark bundle</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="columns scope-columns">
+        <div class="column content">
+          <h3 class="title is-4">Limitations</h3>
+          <p>Every outcome is judged against PLiMB&rsquo;s FLIP reference. It agrees with an independent CFD solver but still lacks a wide-tank grid study and experimental validation of the coupled vehicle. The decision gains from the liquid state and from the physics prior pointed the right way but were not significant; effects of the observed size would need roughly 250 and 300 groups.</p>
+        </div>
+        <div class="column content limitation-card">
+          <h3 class="title is-4">Current scope</h3>
+          <ul>
+            <li>One vehicle, two tank widths at one fill, one family of maneuvers.</li>
+            <li>Single plan selections, not closed-loop replanning.</li>
+            <li>Hidden-state groups sit at the safety limit by design.</li>
+            <li>The published models were adapted to our vehicle prior.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="BibTeX">
+    <div class="container is-max-desktop content">
+      <div class="bib-heading"><h2 class="title">BibTeX</h2><button class="button is-small is-rounded" type="button" id="copy-bibtex">Copy</button></div>
+      <pre><code id="bibtex-code">@misc{zhu2026knowing,
+  title  = {Knowing What You Carry: Scalable Physics-Anchored World Models
+            for Robotic Planning with Liquid Payloads},
+  author = {Zhu, Yicheng and Tian, Linfeng and Chen, Yang and Li, Tao
+            and Bian, Zilin},
+  year   = {2026},
+  note   = {Manuscript}
+}</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content footer-copy">
+          <p>This website is based on the <a href="https://github.com/nerfies/nerfies.github.io" target="_blank" rel="noopener">Nerfies project-page template</a> and is licensed under the <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>. The page structure and styling are adapted from the <a href="https://github.com/SmallWorldLab" target="_blank" rel="noopener">Small World Lab</a> SceneFactory-3D, SIREN-Bench and muSync-GS project pages.</p>
+          <p>Project media and paper artifacts retain their respective original terms; template licensing does not grant redistribution rights for research artifacts or third-party assets. Simulation is built on NVIDIA Isaac Lab, Newton and Warp, and the renders on NVIDIA Isaac Sim, which are subject to their own licenses. Render textures and sky are CC0 assets from Poly Haven.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
