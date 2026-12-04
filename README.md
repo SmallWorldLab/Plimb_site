@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 ## Publication status
 
-- The paper is not public yet: the Paper button is disabled and the BibTeX is a placeholder `@misc`.
+- The paper is on arXiv (2611.28387): the Paper button opens the PDF, the arXiv button the abstract page, and the BibTeX carries the eprint.
 - Code: not released yet. The page says so and shows no repository links.
 - `<meta name="robots" content="noindex, nofollow">` is set. See [CONTENT_CHECKLIST.md](CONTENT_CHECKLIST.md) before publication.
 
