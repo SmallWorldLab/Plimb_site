@@ -67,7 +67,7 @@ Teaser decision group (p7 runs 339–349), plans 0 and 9.
    `p7_run.py figs/run_plans_capture ref_clone.npz --load slosh --ids ids.npy --clone src.npy --suite p7` (all 11 cloned from run 339 at T0). Reproduces the scored peak LTRs within 0.003.
 2. World model (arm C, five members, fidelity 0) on the same rows of `p7/t_flip.npz`: series, LTR, prior trajectory (ROM state).
 3. `tools/render/mesh_liquid.py ref_clone.npz mesh_ref --trucks 0,9`, then `tools/render/compare_build.py` (single-truck captures for both sides, the model's liquid as the tank's first sloshing mode).
-4. `scene.py rig ... --res 960x720 --tint 0.3` per side, `tools/render/compare_compose.py` (renders + LTR and liquid-shift curves), `encode.sh`.
+4. `scene.py rig ... --res 960x720 --tint 0.3` per side, `tools/render/compare_compose.py` (renders, the LTR curves with their peaks, and the verdict against τ), `encode.sh`.
 
 ### Four-way: ours vs. baselines (`#compare`, third video)
 

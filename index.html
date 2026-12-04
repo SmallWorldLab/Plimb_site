@@ -169,8 +169,8 @@
         <h3 class="title is-4">The Best Safe Plan of the Decision</h3>
         <figure class="result-figure demo-figure">
           <div class="video-frame">
-            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_pick.jpg?v=20261203">
-              <source src="assets/videos/compare_pick.mp4?v=20261203" type="video/mp4">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_pick.jpg?v=20261203b">
+              <source src="assets/videos/compare_pick.mp4?v=20261203b" type="video/mp4">
             </video>
           </div>
           <figcaption>The plan our model picks in the decision of Figure&nbsp;1, which the reference also finds to be the best safe plan: predicted peak LTR 0.50, reference 0.53. Planners that use the published slosh models, or simulate a reduced-order liquid with the vehicle, pick a faster plan that the reference finds unsafe (peak LTR 0.61); ours rejects it, but narrowly (0.60 as scored).</figcaption>
@@ -182,8 +182,8 @@
         <h3 class="title is-4">Where Our Error Is Largest</h3>
         <figure class="result-figure demo-figure">
           <div class="video-frame">
-            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_hard.jpg?v=20261203">
-              <source src="assets/videos/compare_hard.mp4?v=20261203" type="video/mp4">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/compare_hard.jpg?v=20261203b">
+              <source src="assets/videos/compare_hard.mp4?v=20261203b" type="video/mp4">
             </video>
           </div>
           <figcaption>The most violent of the eleven plans: predicted peak LTR 0.81 against the reference&rsquo;s 0.95. Both are far above &tau;&nbsp;=&nbsp;0.6, so the plan is ruled out either way.</figcaption>
@@ -203,7 +203,7 @@
         </figure>
       </article>
 
-      <p class="table-note has-text-centered"><strong>How the predictions are drawn.</strong> Our model has no liquid surface. It carries one sloshing mode per axis, the liquid&rsquo;s centre-of-mass shift, which we draw as the tank&rsquo;s first sloshing mode with that shift. The truck is placed from the predicted progress, lateral offset and roll; pitch is not predicted. The model&rsquo;s liquid matches the first second and the average lean through the curve, but keeps oscillating after the FLIP liquid has settled into its lean (right chart). The planner scores the vehicle response (left chart), not the liquid&rsquo;s shape. Qi&rsquo;s pendulum is drawn the same way from its pendulum&rsquo;s centre-of-mass shift, with its truck from the physics prior it runs in (no learned correction, as in the paper). The rigid-payload truck is the paper&rsquo;s own baseline run, a vehicle simulation with the liquid frozen, so its liquid is drawn still. Every side starts from the scored decision&rsquo;s state, liquid included: the reference is re-run from it and reproduces the scored peak LTRs within 0.003. Half speed; every side shares one neutral liquid colour.</p>
+      <p class="table-note has-text-centered"><strong>How the predictions are drawn.</strong> Our model has no liquid surface. It carries one sloshing mode per axis, the liquid&rsquo;s centre-of-mass shift, which we draw as the tank&rsquo;s first sloshing mode with that shift. The truck is placed from the predicted progress, lateral offset and roll; pitch is not predicted. The model&rsquo;s liquid matches the first second and the average lean through the curve, but keeps oscillating after the FLIP liquid has settled into its lean, so the drawn liquid is not a close match for the FLIP surface. The planner scores the vehicle response (the LTR chart), not the liquid&rsquo;s shape, and the paper makes no claim about the liquid&rsquo;s motion over time. Qi&rsquo;s pendulum is drawn the same way from its pendulum&rsquo;s centre-of-mass shift, with its truck from the physics prior it runs in (no learned correction, as in the paper). The rigid-payload truck is the paper&rsquo;s own baseline run, a vehicle simulation with the liquid frozen, so its liquid is drawn still. Every side starts from the scored decision&rsquo;s state, liquid included: the reference is re-run from it and reproduces the scored peak LTRs within 0.003. Half speed; every side shares one neutral liquid colour.</p>
     </div>
   </section>
 
