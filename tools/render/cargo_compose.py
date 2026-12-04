@@ -1,5 +1,5 @@
-"""Compose the cargo-robot frames: the render, a title card, and each cargo's centre-of-mass shift from rest (from the FLIP
-particles) with the turn and the stop marked, a moving cursor.
+"""Compose the cargo-robot frames: the render, a title card, and each cargo's centre-of-mass shift from rest (from the
+simulated particles: FLIP for the liquids, MPM for the soil) with the turn and the stop marked, a moving cursor.
 
     ~/miniforge3/envs/pw/bin/python tools/render/cargo_compose.py FRAMES_DIR ROUTE.npz OUT_DIR
 """
@@ -20,8 +20,8 @@ ap.add_argument("out")
 a = ap.parse_args()
 
 INK = "#1f2b3d"
-COL = {"water": "#2a78d6", "oil": "#2b2723", "mud": "#9a5b22"}
-NAME = {"water": "water", "oil": "heavy oil", "mud": "mud"}
+COL = {"water": "#2a78d6", "oil": "#2b2723", "soil": "#9a5b22"}
+NAME = {"water": "water", "oil": "heavy oil", "soil": "soil"}
 Z = np.load(a.route)
 meta = json.loads(str(Z["meta"]))
 every, t = int(meta["capture_every"]), Z["t"]
@@ -85,10 +85,10 @@ for i, fp in enumerate(frames):
     fig.canvas.draw()
     chart = Image.frombuffer("RGBA", fig.canvas.get_width_height(), fig.canvas.buffer_rgba())
     im = Image.open(fp).convert("RGBA")
-    d = card(im, (28, 26, 960, 132))
+    d = card(im, (28, 26, 1040, 132))
     d.rectangle([28, 40, 35, 118], fill=(232, 160, 12))
     d.text((52, 38), "Cargo robots on a construction site", font=F_T, fill=INK)
-    d.text((52, 84), "PLiMB: FLIP cargo two-way coupled with each robot · water, heavy oil, mud · half speed", font=F_S, fill=(70, 80, 95))
+    d.text((52, 84), "Two-way coupled cargo · water, heavy oil: PLiMB FLIP · soil: Newton granular MPM · half speed", font=F_S, fill=(70, 80, 95))
     cx, cy = im.width - chart.width - 30, im.height - chart.height - 30
     card(im, (cx - 6, cy - 6, cx + chart.width + 6, cy + chart.height + 6))
     im.alpha_composite(chart, (cx, cy))

@@ -81,17 +81,28 @@ R from `ref/response2/p10/rigid/p7_R.npz`. `tools/render/compare_build4.py`, `sc
 ## Cargo robots (`#cargo`)
 
 The same FLIP tank and coupling kernels (`k_tank_kinematics3d`, `k_momentum_wrench3d`) on construction-site cargo robots instead of
-trucks: `scripts/fluid_data/cargo_robot.py` in `astraexplore-fluid-data` (not committed there). One world per cargo (water 1000 kg/m^3,
-1e-6 m^2/s; heavy oil 900, 2e-3; mud 1700, 2e-2 as a Newtonian liquid), same robot and route. Each robot is one Newton rigid body carrying
-its frozen cargo; the FLIP cargo adds the slosh load. Tyres (front pair steered, all driven) and hull corners are compliant,
-friction-limited contacts written in the script. Runs in the `isaaclab-newton-demo` env.
+trucks: `scripts/fluid_data/cargo_robot.py` in `astraexplore-fluid-data` (not committed there). One world per liquid cargo (water
+1000 kg/m^3, 1e-6 m^2/s; heavy oil 900, 2e-3), same robot and route. Each robot is one Newton rigid body carrying its frozen cargo; the
+FLIP cargo adds the slosh load. Tyres (front pair steered, all driven) and hull corners are compliant, friction-limited contacts written
+in the script. Runs in the `isaaclab-newton-demo` env.
+
+Soil is granular, so it is not PLiMB: `scripts/fluid_data/cargo_soil.py` runs the same robot, tyres, controller and route with a heaped
+load of soil (1600 kg/m^3, friction 0.7, 407 kg) on Newton's `SolverImplicitMPM` (voxel 0.033 m, 120 Hz). The tub walls and floor are
+collider boxes on the robot body; the MPM step sees the robot as a kinematic collider (`collider_velocity_mode="backward"`; "forward"
+leaked grains through the moving floor). The load on the robot is the soil's momentum balance over each MPM step, as the FLIP tank
+does it, averaged over 0.1 s: the per-step load is grid-scale contact noise of about +-1.3 kN that more solver iterations do not
+reduce (the solver's collider-impulse readout gave spurious loads on a moving collider). About 2% of the grains pass through the tub
+walls by the end and are not drawn. The soil run is merged with worlds 0 and 1 of the liquid run into `cargo3.npz` for the render.
 
 ```bash
 PYTHONPATH=. python scripts/fluid_data/cargo_robot.py route.npz --seconds 12 --turn 3.5      # 2 m/s, 90-degree turn, 3 m/s^2 stop
-tools/render/mesh_liquid.py route.npz mesh --sigma 0.024
-$ISAACSIM/python.sh tools/render/cargo_scene.py r --capture route.npz --meshes mesh --assets $DATA/assets --res 1920x1080 --spp 64
-tools/render/cargo_compose.py r route.npz c && tools/render/encode.sh c assets/videos/cargo.mp4 assets/images/cargo.jpg 400
+PYTHONPATH=. python scripts/fluid_data/cargo_soil.py soil.npz --seconds 12 --turn 3.5
+tools/render/mesh_liquid.py route.npz mesh --sigma 0.024 && tools/render/mesh_liquid.py soil.npz mesh_soil --sigma 0.016
+# cargo3.npz: q, qd, steer, ltr, liquid_com of route.npz worlds 0,1 + soil.npz; mesh3/: worlds t00, t01 from mesh/, t02 = mesh_soil/ t00
+$ISAACSIM/python.sh tools/render/cargo_scene.py r --capture cargo3.npz --meshes mesh3 --assets $DATA/assets --res 1920x1080 --spp 64
+tools/render/cargo_compose.py r cargo3.npz c && tools/render/encode.sh c assets/videos/cargo.mp4 assets/images/cargo.jpg 400
 ```
 
-Two seconds after the stop the cargo's centre of mass still sways by 2.4 cm RMS (water), 1.1 cm (oil), 0.01 cm (mud).
+Two seconds after the stop the liquid's centre of mass still sways by 2.4 cm RMS (water), 1.1 cm (oil). The soil shifts 2.7 cm
+over the route and stays there: it yields, it does not slosh.
 `cargo_scene.py` reverses the marching-cubes winding: inward faces render refractive water black and opaque cargo unlit.

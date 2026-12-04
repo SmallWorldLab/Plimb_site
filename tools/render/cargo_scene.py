@@ -1,5 +1,6 @@
 """Render the construction-site cargo robots of ``cargo_robot.py`` in Isaac Sim (RTX path tracing): one robot per cargo (water,
-heavy oil, mud), each with its open steel tub and its two-way coupled FLIP cargo, on a gravel haul road through a site.
+heavy oil, soil), each with its open steel tub and its two-way coupled cargo (water and oil: PLiMB FLIP; soil: Newton's granular
+MPM, ``cargo_soil.py``), on a gravel haul road through a site.
 
     CUDA_VISIBLE_DEVICES=1 $ISAACSIM/python.sh tools/render/cargo_scene.py OUT_DIR --capture ROUTE.npz --meshes MESH_DIR --assets DIR
         [--res 1920x1080] [--spp 64] [--frames A,B]
@@ -61,7 +62,7 @@ DECK = float(META["deck"])
 TUB = META["tub"]
 R_WHEEL = float(META["r_wheel"])
 WHEELS = np.array(META["wheels"])
-NF = len(Z["particles"])
+NF = int(META["n_frames"]) if "n_frames" in META else len(Z["particles"])
 STEP = np.maximum(np.minimum(np.arange(NF) * EVERY, len(Q) - 1) - 1, 0)
 
 
@@ -310,13 +311,14 @@ M_CONTAINER = material("Container", "OmniPBR", diffuse_color_constant=(0.12, 0.3
 M_FENCE = material("Fence", "OmniPBR", diffuse_color_constant=(0.7, 0.72, 0.74), metallic_constant=1.0, reflection_roughness_constant=0.4)
 M_FOLIAGE = material("Foliage", "OmniPBR", diffuse_color_constant=(0.035, 0.085, 0.03), reflection_roughness_constant=0.95)
 M_BARK = material("Bark", "OmniPBR", diffuse_color_constant=(0.18, 0.12, 0.08), reflection_roughness_constant=0.9)
-# cargo: water (murky site water, refractive), heavy oil (glossy near-black), mud (opaque wet brown)
+# cargo: water (murky site water, refractive), heavy oil (glossy near-black), soil (matte, gravelly earth: the gravel texture,
+# darkened and tinted, projected from above)
 M_CARGO = {
     "water": material("CargoWater", "OmniGlass", glass_color=(0.66, 0.8, 0.78), glass_ior=1.333, depth=0.6, frosting_roughness=0.0, thin_walled=False),
     "oil": material("CargoOil", "OmniPBR", diffuse_color_constant=(0.035, 0.022, 0.008), reflection_roughness_constant=0.06, specular_level=0.6),
-    "mud": material("CargoMud", "OmniPBR", diffuse_color_constant=(0.12, 0.075, 0.042), reflection_roughness_constant=0.32),
+    "soil": pbr_tex("CargoSoil", "gravel_road", (1, 1), (0.5, 0.36, 0.24)),
 }
-LABEL = {"water": "WATER", "oil": "HEAVY OIL", "mud": "MUD"}
+LABEL = {"water": "WATER", "oil": "HEAVY OIL", "soil": "SOIL"}
 
 
 def sticker(w):
@@ -576,6 +578,9 @@ def update(fr, robots):
         z = np.load(Path(a.meshes) / f"f{fr:04d}_t{w:02d}.npz")
         v, f = z["v"].astype(np.float32), np.ascontiguousarray(z["f"][:, ::-1])   # marching cubes faces inward: reverse
         set_mesh(lm, v, f, vertex_normals(v, f))
+        if CARGOS[w] == "soil":                                     # texture coordinates: top-down projection, ~0.35 m per tile
+            UsdGeom.PrimvarsAPI(lm).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(
+                Vt.Vec2fArray.FromNumpy(np.ascontiguousarray((v[:, :2] + 0.3 * v[:, 2:3]) / 0.35, np.float32)))
 
 
 # ----------------------------------------------------------------------------------------------- camera: high 3/4 view of the group,
