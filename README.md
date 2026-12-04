@@ -77,3 +77,23 @@ largest calibrated margin by which ours flags that plan -> p7/28, plan 5 (run 19
 Reference re-run as above (`CAPTURE_FOLLOW=5`), ours and Q from `p7/t_flip.npz` (Q = the fast prior with `QiPendulum`, as P11),
 R from `ref/response2/p10/rigid/p7_R.npz`. `tools/render/compare_build4.py`, `scene.py rig --res 960x720 --tint 0.3` per side,
 `tools/render/compare_compose4.py --scored ref=0.634,ours=0.694,rigid=0.573,qi=0.540`.
+
+## Delivery robot (`#robot`)
+
+The same FLIP tank and coupling kernels (`k_tank_kinematics3d`, `k_momentum_wrench3d`) on a wheeled robot instead of a truck:
+`scripts/fluid_data/robot_demo.py` in `astraexplore-fluid-data` (not committed there). One Newton rigid body carries the frozen
+liquid; the FLIP liquid adds the slosh load. Compliant, friction-limited contacts (two mid drive wheels, four casters, hull corners)
+and a differential-drive controller are written in the script. Runs in the `isaaclab-newton-demo` env.
+
+```bash
+# coupled and frozen (rigid payload), stiff wheels, 1 m/s, swerve 0.55 rad over 1.8 s, brake 2.5 m/s^2
+PYTHONPATH=. python scripts/fluid_data/robot_demo.py route_momentum.npz --manoeuvre swerve --stiff 6 --speeds 1.0 --psi0 0.55 \
+  --period 1.8 --brake 2.5 --coupling momentum --seconds 9.5
+PYTHONPATH=. python scripts/fluid_data/robot_demo.py route_none.npz ... --coupling none --capture-every 1000
+tools/render/mesh_liquid.py route_momentum.npz mesh --sigma 0.024
+$ISAACSIM/python.sh tools/render/robot_scene.py r --capture route_momentum.npz --meshes mesh --assets $DATA/assets --res 1920x1080 --spp 64
+tools/render/robot_compose.py r route_momentum.npz route_none.npz c && tools/render/encode.sh c assets/videos/robot.mp4 assets/images/robot.jpg 250
+```
+
+Peak |left-right load transfer|: 0.95 coupled vs. 0.74 frozen. `robot_scene.py` reverses the marching-cubes winding (`--flip 1`):
+seen through a clear tank, the inward-facing faces render the water black.

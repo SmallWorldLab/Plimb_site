@@ -332,7 +332,20 @@
         </figure>
       </article>
 
-      <p class="table-note has-text-centered">Renders are illustrative, not evaluation runs. Eleven worlds of one standard-tank decision group are restored from the same decision-point vehicle state (the liquid starts settled, as FLIP particles are not stored in decision snapshots) and each drives its own speed plan for 5&nbsp;s in PLiMB. Poses are logged at 60&nbsp;Hz and particles every step; each liquid surface is a Gaussian splat of the particles meshed by marching cubes. The render vehicle and tote are display geometry around the simulated chassis and tank. Scripts are in <code>tools/render/</code>.</p>
+      <article class="result-block" id="robot">
+        <p class="result-kicker">Render 4 &middot; beyond trucks</p>
+        <h3 class="title is-4">The Same Coupling on a Delivery Robot</h3>
+        <figure class="result-figure demo-figure">
+          <div class="video-frame">
+            <video autoplay muted loop playsinline controls preload="metadata" poster="assets/images/robot.jpg?v=20261203">
+              <source src="assets/videos/robot.mp4?v=20261203" type="video/mp4">
+            </video>
+          </div>
+          <figcaption>PLiMB&rsquo;s liquid is not tied to the truck. The tank solver takes the motion of whatever carries it and returns the load the liquid puts back on it, so the same FLIP solver and the same two-way coupling run here on a tall wheeled delivery robot: 60&nbsp;kg of robot with an open 0.5&nbsp;m tank holding 62.5&nbsp;kg of water on a 1&nbsp;m deck. It speeds up to 1&nbsp;m/s, swerves around a cone, and brakes to a stop. The chart compares the same route with the water frozen in place (a rigid payload): the moving water raises the peak left&ndash;right wheel load transfer from 0.74 to 0.95, without lifting a wheel. Half speed.</figcaption>
+        </figure>
+      </article>
+
+      <p class="table-note has-text-centered">Renders are illustrative, not evaluation runs. Eleven worlds of one standard-tank decision group are restored from the same decision-point vehicle state (the liquid starts settled, as FLIP particles are not stored in decision snapshots) and each drives its own speed plan for 5&nbsp;s in PLiMB. Poses are logged at 60&nbsp;Hz and particles every step; each liquid surface is a Gaussian splat of the particles meshed by marching cubes. The render vehicle and tote are display geometry around the simulated chassis and tank. The delivery robot is a demonstration outside the paper&rsquo;s evaluation, and no world model was trained on it: one Newton rigid body carrying the frozen liquid, with the FLIP liquid adding its slosh load, on stiff, friction-limited wheels and a differential-drive controller written for the demo. What the water does depends on the robot. With a soft suspension whose own sway is close to the slosh frequency (about 1.2&nbsp;Hz), the same water damped the sway instead. Scripts are in <code>tools/render/</code>.</p>
     </div>
   </section>
 
