@@ -78,22 +78,20 @@ Reference re-run as above (`CAPTURE_FOLLOW=5`), ours and Q from `p7/t_flip.npz` 
 R from `ref/response2/p10/rigid/p7_R.npz`. `tools/render/compare_build4.py`, `scene.py rig --res 960x720 --tint 0.3` per side,
 `tools/render/compare_compose4.py --scored ref=0.634,ours=0.694,rigid=0.573,qi=0.540`.
 
-## Delivery robot (`#robot`)
+## Cargo robots (`#cargo`)
 
-The same FLIP tank and coupling kernels (`k_tank_kinematics3d`, `k_momentum_wrench3d`) on a wheeled robot instead of a truck:
-`scripts/fluid_data/robot_demo.py` in `astraexplore-fluid-data` (not committed there). One Newton rigid body carries the frozen
-liquid; the FLIP liquid adds the slosh load. Compliant, friction-limited contacts (two mid drive wheels, four casters, hull corners)
-and a differential-drive controller are written in the script. Runs in the `isaaclab-newton-demo` env.
+The same FLIP tank and coupling kernels (`k_tank_kinematics3d`, `k_momentum_wrench3d`) on construction-site cargo robots instead of
+trucks: `scripts/fluid_data/cargo_robot.py` in `astraexplore-fluid-data` (not committed there). One world per cargo (water 1000 kg/m^3,
+1e-6 m^2/s; heavy oil 900, 2e-3; mud 1700, 2e-2 as a Newtonian liquid), same robot and route. Each robot is one Newton rigid body carrying
+its frozen cargo; the FLIP cargo adds the slosh load. Tyres (front pair steered, all driven) and hull corners are compliant,
+friction-limited contacts written in the script. Runs in the `isaaclab-newton-demo` env.
 
 ```bash
-# coupled and frozen (rigid payload), stiff wheels, 1 m/s, swerve 0.55 rad over 1.8 s, brake 2.5 m/s^2
-PYTHONPATH=. python scripts/fluid_data/robot_demo.py route_momentum.npz --manoeuvre swerve --stiff 6 --speeds 1.0 --psi0 0.55 \
-  --period 1.8 --brake 2.5 --coupling momentum --seconds 9.5
-PYTHONPATH=. python scripts/fluid_data/robot_demo.py route_none.npz ... --coupling none --capture-every 1000
-tools/render/mesh_liquid.py route_momentum.npz mesh --sigma 0.024
-$ISAACSIM/python.sh tools/render/robot_scene.py r --capture route_momentum.npz --meshes mesh --assets $DATA/assets --res 1920x1080 --spp 64
-tools/render/robot_compose.py r route_momentum.npz route_none.npz c && tools/render/encode.sh c assets/videos/robot.mp4 assets/images/robot.jpg 250
+PYTHONPATH=. python scripts/fluid_data/cargo_robot.py route.npz --seconds 12 --turn 3.5      # 2 m/s, 90-degree turn, 3 m/s^2 stop
+tools/render/mesh_liquid.py route.npz mesh --sigma 0.024
+$ISAACSIM/python.sh tools/render/cargo_scene.py r --capture route.npz --meshes mesh --assets $DATA/assets --res 1920x1080 --spp 64
+tools/render/cargo_compose.py r route.npz c && tools/render/encode.sh c assets/videos/cargo.mp4 assets/images/cargo.jpg 400
 ```
 
-Peak |left-right load transfer|: 0.95 coupled vs. 0.74 frozen. `robot_scene.py` reverses the marching-cubes winding (`--flip 1`):
-seen through a clear tank, the inward-facing faces render the water black.
+Two seconds after the stop the cargo's centre of mass still sways by 2.4 cm RMS (water), 1.1 cm (oil), 0.01 cm (mud).
+`cargo_scene.py` reverses the marching-cubes winding: inward faces render refractive water black and opaque cargo unlit.
